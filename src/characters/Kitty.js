@@ -1,0 +1,21 @@
+import * as THREE from 'three';
+const mat=(color,roughness=.72)=>new THREE.MeshStandardMaterial({color,roughness});
+function ell(parent,material,position,scale){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),material);mesh.position.set(...position);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
+export function createKitty(){
+  const group=new THREE.Group(),bodyRig=new THREE.Group(),headRig=new THREE.Group();group.add(bodyRig,headRig);
+  const fur=mat('#d8bd99'),muzzle=mat('#f4e7d3'),innerEar=mat('#c98183'),eyeWhite=mat('#fffaf1',.32),iris=mat('#668e83',.24),pupil=mat('#203c3d',.18),noseMat=mat('#c87983',.35),pawMat=mat('#d8bd99');
+  ell(bodyRig,fur,[0,.76,-.03],[.49,.43,.72]);ell(bodyRig,muzzle,[0,.62,.5],[.33,.25,.3]);
+  // Shoulder/hip sockets and articulated fore/hind legs.
+  const legs=[];for(const z of [-.44,.39])for(const x of [-.3,.3]){const pivot=new THREE.Group();pivot.position.set(x,.58,z);bodyRig.add(pivot);ell(pivot,fur,[0,-.14,0],[.145,.24,.16]);ell(pivot,pawMat,[0,-.32,.035],[.16,.105,.2]);legs.push({pivot,rear:z<0,side:x<0?-1:1})}
+  headRig.position.set(0,1.3,.2);headRig.rotation.x=-.04;ell(headRig,fur,[0,.18,0],[.64,.61,.56]);
+  const ears=[];for(const side of [-1,1]){const ear=new THREE.Group();ear.position.set(side*.42,.59,-.02);headRig.add(ear);const outer=new THREE.Mesh(new THREE.ConeGeometry(.235,.56,5),fur);outer.position.y=.19;outer.rotation.z=-side*.18;outer.castShadow=true;ear.add(outer);const inner=new THREE.Mesh(new THREE.ConeGeometry(.12,.34,5),innerEar);inner.position.set(0,.2,.12);inner.rotation.z=-side*.18;ear.add(inner);ears.push(ear)}
+  const eyes=[];for(const side of [-1,1]){const eyeGroup=new THREE.Group();eyeGroup.position.set(side*.23,.22,.465);headRig.add(eyeGroup);ell(eyeGroup,eyeWhite,[0,0,0],[.15,.2,.075]);ell(eyeGroup,iris,[0,-.005,.064],[.09,.135,.035]);ell(eyeGroup,pupil,[0,-.005,.088],[.055,.102,.02]);ell(eyeGroup,mat('#fff',.15),[-.025,.05,.108],[.027,.036,.012]);eyes.push(eyeGroup)}
+  ell(headRig,muzzle,[0,-.06,.51],[.23,.15,.14]);ell(headRig,noseMat,[0,.035,.625],[.065,.045,.04]);
+  const mouthMat=mat('#795b54');for(const side of [-1,1]){const line=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-.01,.63),new THREE.Vector3(side*.055,-.09,.635),new THREE.Vector3(side*.12,-.075,.62)]);headRig.add(new THREE.Line(line,mouthMat));for(let i=0;i<2;i++){const whisker=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(side*.18,-.05-i*.07,.56),new THREE.Vector3(side*.55,-.02-i*.12,.52)]);headRig.add(new THREE.Line(whisker,mat('#a99680')))}}
+  const tailRoot=new THREE.Group();tailRoot.position.set(0,.84,-.65);bodyRig.add(tailRoot);const tail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(-.15,.04,-.25),new THREE.Vector3(-.27,.25,-.43),new THREE.Vector3(-.2,.48,-.48)]),24,.075,10,false),fur);tail.castShadow=true;tailRoot.add(tail);
+  let blinkAt=3.4,blink=0;return {group,update(time,state='idle',dt=.016){const moving=state==='walk'||state==='run',air=state==='jump'||state==='fall';const cadence=state==='run'?15:9;bodyRig.position.y=THREE.MathUtils.damp(bodyRig.position.y,moving?Math.abs(Math.sin(time*cadence))*.055:Math.sin(time*2)*.012,9,dt);bodyRig.rotation.z=THREE.MathUtils.damp(bodyRig.rotation.z,moving?Math.sin(time*cadence)*.025:0,8,dt);bodyRig.scale.y=1+Math.sin(time*2.1)*.012;
+    for(const leg of legs){const phase=time*cadence+(leg.rear?Math.PI:0)+(leg.side<0?Math.PI:0);const target=air?(leg.rear?.35:-.32):moving?Math.sin(phase)*(state==='run'?.65:.4):0;leg.pivot.rotation.x=THREE.MathUtils.damp(leg.pivot.rotation.x,target,12,dt)}
+    headRig.rotation.x=THREE.MathUtils.damp(headRig.rotation.x,air?-.16:moving?-.03+Math.sin(time*cadence)*.025:Math.sin(time*1.6)*.025,6,dt);tailRoot.rotation.x=.15+Math.sin(time*(moving?4:2.2))*(moving?.38:.19);tailRoot.rotation.z=Math.sin(time*1.7)*.13;ears[0].rotation.z=Math.sin(time*3)*.035;ears[1].rotation.z=-Math.sin(time*2.5)*.035;
+    if(time>blinkAt){blink=.18;blinkAt=time+3+Math.random()*3}if(blink>0){blink=Math.max(0,blink-dt);for(const e of eyes)e.scale.y=Math.max(.09,1-blink/.18*.91)}else for(const e of eyes)e.scale.y=1;
+  }}
+}

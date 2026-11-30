@@ -1,0 +1,1 @@
+export function damageBoss(boss,amount=1){if(!boss?.userData?.alive)return false;boss.userData.health=Math.max(0,boss.userData.health-amount);if(boss.userData.health===0){boss.userData.alive=false;boss.visible=false;return true}return false}
