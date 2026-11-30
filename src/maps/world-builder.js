@@ -5,13 +5,15 @@ export function buildWorld(THREE, scene, config) {
   const box=(material,pos,size)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size),material);mesh.position.set(...pos);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh};
   const cyl=(material,pos,rTop,rBottom,height,n=18)=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBottom,height,n),material);mesh.position.set(...pos);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh};
   const groundMat=mat(config.ground), pathMat=mat(config.path), accent=mat(config.accent), wood=mat('#9a6948'), leaf=mat(config.accent), pale=mat('#fff5df');
-  const ground=new THREE.Mesh(new THREE.CircleGeometry(39,72),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;group.add(ground);
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(62,96),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;group.add(ground);
+  const distantPalette=['#6b9b72','#a6d6e7','#d6b477','#4b9ba3','#8b77ad','#7faeb8'];const mountainMat=mat(distantPalette[(config.world-1)%distantPalette.length],.94);
+  for(let i=0;i<22;i++){const a=i*Math.PI*2/22,r=48+(i%3)*3,h=10+(i*7%9);const peak=new THREE.Mesh(new THREE.ConeGeometry(6+(i%4),h,7),mountainMat);peak.position.set(Math.cos(a)*r,h*.43-1,Math.sin(a)*r);peak.rotation.y=a;peak.castShadow=true;peak.receiveShadow=true;group.add(peak);const snow=(config.world===2||config.world===5)&&i%2===0;if(snow){const cap=new THREE.Mesh(new THREE.ConeGeometry(2.4,h*.24,7),mat('#f4f6f1'));cap.position.set(peak.position.x,h*.83-1,peak.position.z);cap.rotation.y=a;group.add(cap)}}
   // A winding trail connects the six discovery spots; alternate routes vary in shape.
   const route=new THREE.Shape();
   if(Number(config.id)%2){route.moveTo(-2.7,-15);route.bezierCurveTo(-4,-7,3.5,-6,1.5,0);route.bezierCurveTo(-.5,6,-4,9,-2.7,15);route.lineTo(2.2,15);route.bezierCurveTo(1.2,9,5,6,5,0);route.bezierCurveTo(5,-7,.2,-8,2.4,-15)}
   else {route.moveTo(-2.4,-15);route.bezierCurveTo(-1,-9,-.3,-5,-3,0);route.bezierCurveTo(-5,4,-1,10,-2.4,15);route.lineTo(2.5,15);route.bezierCurveTo(1.3,10,5,4,1.8,0);route.bezierCurveTo(-.7,-5,2.5,-10,2.4,-15)}
   route.closePath();const trail=new THREE.Mesh(new THREE.ShapeGeometry(route,28),pathMat);trail.rotation.x=-Math.PI/2;trail.position.y=-.145;trail.receiveShadow=true;group.add(trail);
-  scene.background=new THREE.Color(config.sky);scene.fog=new THREE.Fog(config.sky,30,78);
+  scene.background=new THREE.Color(config.sky);scene.fog=new THREE.Fog(config.sky,40,112);
   // Soft hills form the far edge of each small island world.
   for(let i=0;i<9;i++){const x=-28+i*7;ball(mat(i%2?'#90cf8d':'#a8d994'),[x,-1.4,-24-(i%3)*3],[6,3+(i%4),3.1]);}
   function tree(x,z,s=1,kind=config.landmark){
@@ -25,7 +27,7 @@ export function buildWorld(THREE, scene, config) {
     else if(kind==='candy'){cyl(mat('#ef8dc0'),[x,1.75*s,z],.42*s,.42*s,2.5*s);ball(mat('#fff1fa'),[x,2.95*s,z],[.68*s,.38*s,.68*s]);}
     else {ball(mat(config.accent),[x,1.83*s,z],[1.05*s,1.04*s,1.02*s]);ball(mat('#a6d77e'),[x-.48*s,2.05*s,z+.05*s],[.56*s,.54*s,.57*s]);}
   }
-  const treeSpots=[[-12,-11],[-15,-2],[-12,10],[-5,-15],[7,-15],[14,-8],[15,5],[10,14],[-9,15]];
+  const treeSpots=[[-12,-11],[-15,-2],[-12,10],[-5,-15],[7,-15],[14,-8],[15,5],[10,14],[-9,15],[-24,-24],[-34,-10],[-31,18],[-20,32],[-5,34],[13,34],[30,25],[37,7],[35,-17],[24,-34],[5,-39]];
   treeSpots.forEach(([x,z],i)=>tree(x,z,.7+(i%3)*.12));
   function house(x,z,color=config.accent){box(mat('#fff1d4'),[x,1.05,z],[3.2,2.1,2.8]);const roof=new THREE.Mesh(new THREE.ConeGeometry(2.7,1.4,4),mat(color));roof.position.set(x,2.8,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;group.add(roof);box(wood,[x,.63,z+1.42],[.7,1.25,.1]);for(const wx of [x-.92,x+.92])box(mat('#a7e9ee'),[wx,1.42,z+1.42],[.58,.62,.08]);}
   function landmark(){const k=config.landmark;
@@ -59,6 +61,14 @@ export function buildWorld(THREE, scene, config) {
   config.hazards.forEach(([x,z],i)=>{const h=new THREE.Group();h.position.set(x,.35,z);group.add(h);const rock=new THREE.Mesh(new THREE.ConeGeometry(.8,.9,6),hazardMat);rock.position.y=.22;rock.castShadow=true;h.add(rock);const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.045,8,24),new THREE.MeshBasicMaterial({color:'#ff8a64',transparent:true,opacity:.7}));ring.rotation.x=Math.PI/2;ring.position.y=.05;h.add(ring);hazards.push(h)});
   const goal=new THREE.Group();goal.position.set(...config.goal.slice(0,1),0,config.goal[1]);group.add(goal);const gate=new THREE.Mesh(new THREE.TorusGeometry(1.15,.16,12,32),new THREE.MeshStandardMaterial({color:config.accent,emissive:config.accent,emissiveIntensity:.5}));gate.position.y=1.55;gate.castShadow=true;goal.add(gate);const portal=new THREE.Mesh(new THREE.CircleGeometry(.94,32),new THREE.MeshBasicMaterial({color:'#c7a8ff',transparent:true,opacity:.38,side:THREE.DoubleSide}));portal.position.y=1.55;goal.add(portal);
   let boss=null;if(config.boss){boss=new THREE.Group();boss.position.set(0,0,-14);group.add(boss);const body=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),mat('#71527c'));body.position.y=1;body.scale.set(1.1,1.15,.9);body.castShadow=true;boss.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.65,20,16),mat('#9470a1'));head.position.set(0,2.05,0);head.castShadow=true;boss.add(head);for(const x of [-.24,.24]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),mat('#ffd45b'));eye.position.set(x,2.12,.55);boss.add(eye)}boss.userData={health:3,alive:true}}
+  const npcs=[];
+  function characterNpc(name,color,position,{hostile=false,ears=false}={}){const actor=new THREE.Group();actor.position.set(...position);group.add(actor);const coat=mat(color),face=mat(hostile?'#a9c378':'#f4d4b2'),dark=mat('#293642'),eyeWhite=mat('#fff9ec');
+    const torso=new THREE.Mesh(new THREE.SphereGeometry(.43,20,16),coat);torso.position.y=.66;torso.scale.set(.78,1.05,.68);torso.castShadow=true;actor.add(torso);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.37,20,16),face);head.position.set(0,1.36,.08);head.castShadow=true;actor.add(head);
+    for(const side of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),eyeWhite);e.position.set(side*.14,1.4,.39);actor.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),dark);p.position.set(side*.14,1.4,.48);actor.add(p);const foot=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),coat);foot.position.set(side*.2,.12,.06);foot.scale.set(1,.6,1.25);actor.add(foot)}
+    if(ears){for(const side of [-1,1]){const e=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.48,4,8),coat);e.position.set(side*.22,1.77,0);e.rotation.z=side*-.16;actor.add(e)}}
+    const title=hostile?'Thornling':name;actor.userData={name:title,hostile,health:hostile?2:0,alive:true,reward:15,phase:npcs.length*1.7};npcs.push(actor);return actor}
+  characterNpc('Mimi Thỏ Trắng','#e5a6ad',[2,0,13],{ears:true});characterNpc('Bắp Cáo Nhỏ','#d99b5d',[-4,0,11]);characterNpc('Thornling','#6b8554',[-4,0,-7],{hostile:true,ears:true});
   // Reset ground atmosphere after adding background color/fog.
-  return {group,fish,stars,hazards,goal,boss,config};
+  return {group,fish,stars,hazards,goal,boss,npcs,config};
 }
